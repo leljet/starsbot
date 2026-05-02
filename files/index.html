@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>StarForge Casino</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --gold: #FFD700;
+    --gold2: #FFA500;
+    --dark: #0a0a0f;
+    --dark2: #12121a;
+    --dark3: #1a1a28;
+    --surface: #1e1e30;
+    --surface2: #252540;
+    --accent: #7C3AED;
+    --accent2: #A855F7;
+    --star: #FFD700;
+    --win: #22C55E;
+    --lose: #EF4444;
+    --text: #F8F8FF;
+    --muted: #8888AA;
+    --border: rgba(124,58,237,0.3);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--dark);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Stars background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(255,215,0,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 10%, rgba(168,85,247,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 80%, rgba(255,215,0,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 10% 60%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 50%, rgba(255,215,0,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 35% 15%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 70%, rgba(168,85,247,0.4) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    padding: 16px 16px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(124,58,237,0.1) 0%, transparent 100%);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--gold));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-size: 18px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--gold), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+  }
+
+  .balance-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .balance-badge:active { transform: scale(0.96); }
+
+  .balance-star { font-size: 16px; }
+  .balance-amount {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+
+  /* Navigation */
+  .nav {
+    display: flex;
+    background: var(--dark2);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+
+  .nav-tab {
+    flex: 1;
+    min-width: 80px;
+    padding: 10px 4px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .nav-tab .tab-icon { font-size: 18px; display: block; margin-bottom: 2px; }
+  .nav-tab.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+  }
+
+  /* Screens */
+  .screen { display: none; padding: 16px; animation: fadeIn 0.3s ease; }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ═══════════════════ FORGE GAME ═══════════════════ */
+  .forge-title {
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .forge-title h2 {
+    font-size: 22px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--gold), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .forge-title p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Multiplier Track */
+  .multiplier-track {
+    margin: 16px 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .track-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .track-label { font-size: 12px; color: var(--muted); }
+  .current-mult {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+    transition: all 0.3s;
+    text-shadow: 0 0 20px rgba(255,215,0,0.5);
+  }
+
+  .track-bar {
+    width: 100%;
+    height: 8px;
+    background: var(--dark3);
+    border-radius: 4px;
+    overflow: visible;
+    position: relative;
+    margin-bottom: 8px;
+  }
+
+  .track-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+    transition: width 0.15s ease;
+    position: relative;
+  }
+
+  .track-fill::after {
+    content: '';
+    position: absolute;
+    right: -4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    background: var(--gold);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--gold);
+  }
+
+  .danger-zone {
+    position: absolute;
+    right: 16px; top: 16px; bottom: 16px;
+    width: 30%;
+    background: linear-gradient(90deg, transparent, rgba(239,68,68,0.1));
+    border-right: 1px dashed rgba(239,68,68,0.4);
+    pointer-events: none;
+    border-radius: 0 12px 12px 0;
+  }
+
+  .track-zones {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .track-zones .danger { color: rgba(239,68,68,0.7); }
+
+  /* Meteor visualization */
+  .meteor-field {
+    height: 100px;
+    background: var(--dark3);
+    border-radius: 12px;
+    margin: 12px 0;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(124,58,237,0.2);
+  }
+
+  .meteor {
+    position: absolute;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 6px var(--gold);
+    transition: all 0.3s ease;
+  }
+
+  .forge-gem {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 28px;
+    transition: all 0.3s;
+    filter: drop-shadow(0 0 8px var(--gold));
+  }
+
+  /* Bet controls */
+  .bet-controls {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .bet-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .bet-label { font-size: 12px; color: var(--muted); flex: 0 0 60px; }
+
+  .bet-input-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    background: var(--dark3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .bet-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--gold);
+    font-size: 16px;
+    font-weight: 700;
+    padding: 8px 10px;
+    outline: none;
+    width: 80px;
+    text-align: center;
+  }
+
+  .bet-adj {
+    padding: 8px 12px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 700;
+    transition: color 0.2s;
+    user-select: none;
+  }
+  .bet-adj:active { color: var(--gold); }
+
+  .bet-presets {
+    display: flex;
+    gap: 6px;
+  }
+
+  .preset-btn {
+    flex: 1;
+    padding: 6px;
+    background: var(--dark3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+  }
+  .preset-btn:active { background: var(--accent); color: white; transform: scale(0.95); }
+
+  /* Risk selector */
+  .risk-selector {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .risk-btn {
+    flex: 1;
+    padding: 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--dark3);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+  }
+  .risk-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(255,215,0,0.08); }
+  .risk-btn .risk-mult { font-size: 14px; font-weight: 800; display: block; }
+
+  /* Main CTA */
+  .cta-wrap { display: flex; gap: 8px; }
+
+  .btn-forge {
+    flex: 1;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 14px;
+    color: white;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-forge::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent, rgba(255,255,255,0.1));
+    pointer-events: none;
+  }
+  .btn-forge:active { transform: scale(0.97); }
+  .btn-forge:disabled { opacity: 0.5; cursor: default; }
+
+  .btn-cashout {
+    flex: 0 0 auto;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, var(--win), #16A34A);
+    border: none;
+    border-radius: 14px;
+    color: white;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: none;
+  }
+  .btn-cashout.visible { display: block; }
+  .btn-cashout:active { transform: scale(0.97); }
+
+  /* Game result overlay */
+  .result-popup {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .result-popup.show { opacity: 1; pointer-events: all; }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 32px 24px;
+    text-align: center;
+    max-width: 280px;
+    width: 90%;
+    transform: scale(0.8);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .result-popup.show .result-card { transform: scale(1); }
+
+  .result-emoji { font-size: 56px; display: block; margin-bottom: 8px; }
+  .result-title { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+  .result-title.win { color: var(--win); }
+  .result-title.lose { color: var(--lose); }
+  .result-amount { font-size: 18px; color: var(--gold); font-weight: 700; margin-bottom: 4px; }
+  .result-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+
+  .btn-continue {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-continue:active { transform: scale(0.97); }
+
+  /* ═══════════════════ HISTORY ═══════════════════ */
+  .history-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .history-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .history-icon.win { background: rgba(34,197,94,0.15); }
+  .history-icon.lose { background: rgba(239,68,68,0.15); }
+
+  .history-info { flex: 1; }
+  .history-game { font-size: 13px; font-weight: 600; }
+  .history-time { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .history-meta { text-align: right; }
+  .history-mult { font-size: 12px; color: var(--muted); }
+  .history-result { font-size: 15px; font-weight: 700; }
+  .history-result.win { color: var(--win); }
+  .history-result.lose { color: var(--lose); }
+
+  /* ═══════════════════ WALLET ═══════════════════ */
+  .wallet-card {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--dark3) 60%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .wallet-card::before {
+    content: '⭐';
+    position: absolute;
+    right: -10px; top: -10px;
+    font-size: 80px;
+    opacity: 0.1;
+  }
+
+  .wallet-label { font-size: 13px; color: rgba(255,255,255,0.6); margin-bottom: 4px; }
+  .wallet-balance {
+    font-size: 42px;
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 0 30px rgba(255,215,0,0.4);
+    font-variant-numeric: tabular-nums;
+  }
+  .wallet-stars { font-size: 14px; color: rgba(255,255,255,0.5); }
+
+  .wallet-actions { display: flex; gap: 10px; margin-bottom: 20px; }
+
+  .wallet-btn {
+    flex: 1;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .wallet-btn .w-icon { font-size: 22px; }
+  .wallet-btn.deposit { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; }
+  .wallet-btn.withdraw { background: linear-gradient(135deg, #D97706, var(--gold)); color: #1a0f00; }
+  .wallet-btn:active { transform: scale(0.96); }
+
+  /* Stars packages */
+  .packages-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .packages-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+
+  .package-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+    position: relative;
+  }
+  .package-card.popular {
+    border-color: var(--gold);
+    background: rgba(255,215,0,0.05);
+  }
+  .package-card:active { transform: scale(0.97); }
+
+  .pkg-badge {
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--gold);
+    color: #1a0f00;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+
+  .pkg-stars { font-size: 22px; font-weight: 900; color: var(--gold); }
+  .pkg-icon { font-size: 24px; display: block; margin-bottom: 4px; }
+  .pkg-name { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .pkg-price { font-size: 12px; font-weight: 600; color: var(--text); }
+
+  /* Gifts section */
+  .gift-section { }
+  .gift-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .gift-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .gift-item:active { transform: scale(0.98); background: var(--surface2); }
+
+  .gift-icon { font-size: 28px; flex-shrink: 0; }
+  .gift-info { flex: 1; }
+  .gift-name { font-size: 14px; font-weight: 600; }
+  .gift-stars { font-size: 12px; color: var(--muted); }
+  .gift-value { font-size: 14px; font-weight: 700; color: var(--gold); }
+
+  .btn-withdraw-gift {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-withdraw-gift:active { color: var(--gold); border-color: var(--gold); }
+
+  /* ═══════════════════ LEADERBOARD ═══════════════════ */
+  .lb-header {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .lb-header h2 { font-size: 20px; font-weight: 800; }
+  .lb-header p { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .lb-podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin-bottom: 20px; }
+
+  .podium-item {
+    text-align: center;
+    flex: 1;
+    max-width: 100px;
+  }
+
+  .podium-avatar {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    margin: 0 auto 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    font-weight: 800;
+    border: 2px solid transparent;
+  }
+  .podium-item:nth-child(1) .podium-avatar { border-color: #C0C0C0; background: rgba(192,192,192,0.2); }
+  .podium-item:nth-child(2) .podium-avatar { border-color: var(--gold); background: rgba(255,215,0,0.15); }
+  .podium-item:nth-child(3) .podium-avatar { border-color: #CD7F32; background: rgba(205,127,50,0.2); }
+
+  .podium-name { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+  .podium-amount { font-size: 11px; color: var(--gold); font-weight: 700; }
+  .podium-rank { font-size: 18px; }
+
+  .podium-bar {
+    border-radius: 6px 6px 0 0;
+    margin: 0 auto;
+    width: 50px;
+  }
+  .podium-item:nth-child(1) .podium-bar { height: 60px; background: rgba(192,192,192,0.3); }
+  .podium-item:nth-child(2) .podium-bar { height: 90px; background: rgba(255,215,0,0.3); }
+  .podium-item:nth-child(3) .podium-bar { height: 45px; background: rgba(205,127,50,0.3); }
+
+  .lb-list { display: flex; flex-direction: column; gap: 6px; }
+  .lb-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+  .lb-rank { width: 24px; font-size: 13px; color: var(--muted); font-weight: 700; text-align: center; }
+  .lb-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .lb-name { flex: 1; font-size: 14px; font-weight: 600; }
+  .lb-wins { font-size: 11px; color: var(--muted); }
+  .lb-prize { font-size: 14px; font-weight: 700; color: var(--gold); }
+
+  /* Section titles */
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 1000;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Animations */
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+  @keyframes explode { 0%{transform:scale(1);opacity:1} 100%{transform:scale(3);opacity:0} }
+
+  .pulse { animation: pulse 0.5s ease; }
+  .shake { animation: shake 0.4s ease; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">⭐</div>
+      <span class="logo-text">StarForge</span>
+    </div>
+    <div class="balance-badge" onclick="showWallet()">
+      <span class="balance-star">⭐</span>
+      <span class="balance-amount" id="header-balance">0</span>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <div class="nav">
+    <div class="nav-tab active" data-screen="game" onclick="switchTab(this, 'game')">
+      <span class="tab-icon">🔮</span>Forge
+    </div>
+    <div class="nav-tab" data-screen="history" onclick="switchTab(this, 'history')">
+      <span class="tab-icon">📜</span>История
+    </div>
+    <div class="nav-tab" data-screen="wallet" onclick="switchTab(this, 'wallet')">
+      <span class="tab-icon">💎</span>Кошелёк
+    </div>
+    <div class="nav-tab" data-screen="leaderboard" onclick="switchTab(this, 'leaderboard')">
+      <span class="tab-icon">🏆</span>Топ
+    </div>
+  </div>
+
+  <!-- ══════ GAME SCREEN ══════ -->
+  <div class="screen active" id="screen-game">
+
+    <div class="forge-title">
+      <h2>⚡ Star Forge</h2>
+      <p>Кузня звёзд — куй своё богатство</p>
+    </div>
+
+    <!-- Multiplier Track -->
+    <div class="multiplier-track">
+      <div class="danger-zone"></div>
+      <div class="track-header">
+        <div>
+          <div class="track-label">Текущий множитель</div>
+          <div class="current-mult" id="current-mult">1.00×</div>
+        </div>
+        <div style="text-align:right">
+          <div class="track-label">Потенциальный выигрыш</div>
+          <div style="font-size:18px;font-weight:700;color:var(--win)" id="potential-win">0 ⭐</div>
+        </div>
+      </div>
+      <div class="track-bar">
+        <div class="track-fill" id="track-fill" style="width:0%"></div>
+      </div>
+      <div class="track-zones">
+        <span>Безопасно</span>
+        <span>Риск</span>
+        <span class="danger">Опасно</span>
+      </div>
+    </div>
+
+    <!-- Meteor Field (visual) -->
+    <div class="meteor-field" id="meteor-field">
+      <div class="forge-gem" id="forge-gem">💎</div>
+    </div>
+
+    <!-- Bet Controls -->
+    <div class="bet-controls">
+      <div class="bet-row">
+        <span class="bet-label">⭐ Ставка</span>
+        <div class="bet-input-wrap">
+          <span class="bet-adj" onclick="adjustBet(-5)">−</span>
+          <input class="bet-input" id="bet-input" type="number" value="10" min="1" max="1000" onchange="updatePotential()">
+          <span class="bet-adj" onclick="adjustBet(5)">+</span>
+        </div>
+      </div>
+      <div class="bet-presets">
+        <div class="preset-btn" onclick="setBet(5)">5 ⭐</div>
+        <div class="preset-btn" onclick="setBet(25)">25 ⭐</div>
+        <div class="preset-btn" onclick="setBet(50)">50 ⭐</div>
+        <div class="preset-btn" onclick="setBet(100)">100 ⭐</div>
+        <div class="preset-btn" onclick="setBetHalf()">½</div>
+        <div class="preset-btn" onclick="setBetMax()">MAX</div>
+      </div>
+    </div>
+
+    <!-- Risk Selector -->
+    <div style="margin-bottom:12px">
+      <div class="section-title">⚡ Режим риска</div>
+      <div class="risk-selector">
+        <div class="risk-btn" onclick="setRisk('low',this)">
+          <span class="risk-mult">до 3×</span>
+          Мягкий
+        </div>
+        <div class="risk-btn active" onclick="setRisk('mid',this)">
+          <span class="risk-mult">до 10×</span>
+          Дерзкий
+        </div>
+        <div class="risk-btn" onclick="setRisk('high',this)">
+          <span class="risk-mult">до 25×</span>
+          Безумный
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="cta-wrap">
+      <button class="btn-forge" id="btn-forge" onclick="startForge()">⚡ КОВАТЬ</button>
+      <button class="btn-cashout visible" id="btn-cashout" onclick="cashOut()" style="display:none">
+        💰 Забрать<br>
+        <span style="font-size:12px;opacity:0.8" id="cashout-label">+0 ⭐</span>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ══════ HISTORY SCREEN ══════ -->
+  <div class="screen" id="screen-history">
+    <div class="section-title">📜 История игр</div>
+    <div class="history-list" id="history-list">
+      <div style="text-align:center;padding:40px 0;color:var(--muted)">
+        <div style="font-size:40px;margin-bottom:8px">🎰</div>
+        <div>Ещё ни одной игры</div>
+        <div style="font-size:12px;margin-top:4px">Начни ковать звёзды!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ WALLET SCREEN ══════ -->
+  <div class="screen" id="screen-wallet">
+
+    <!-- Balance Card -->
+    <div class="wallet-card">
+      <div class="wallet-label">Баланс</div>
+      <div class="wallet-balance" id="wallet-balance">0</div>
+      <div class="wallet-stars">звёзд Telegram</div>
+    </div>
+
+    <!-- Actions -->
+    <div class="wallet-actions">
+      <button class="wallet-btn deposit" onclick="showDepositFlow()">
+        <span class="w-icon">⭐</span>
+        Пополнить
+        <span style="font-size:10px;opacity:0.7">через Stars</span>
+      </button>
+      <button class="wallet-btn withdraw" onclick="showWithdrawFlow()">
+        <span class="w-icon">🎁</span>
+        Вывести
+        <span style="font-size:10px;opacity:0.8">через Подарки</span>
+      </button>
+    </div>
+
+    <!-- Deposit Packages -->
+    <div id="deposit-section">
+      <div class="packages-title">⭐ Купить звёзды</div>
+      <div class="packages-grid">
+        <div class="package-card" onclick="buyStars(100, 'Стартовый')">
+          <span class="pkg-icon">⭐</span>
+          <div class="pkg-stars">100</div>
+          <div class="pkg-name">Стартовый</div>
+          <div class="pkg-price">≈ 50 ₽</div>
+        </div>
+        <div class="package-card popular" onclick="buyStars(500, 'Фаворит')">
+          <div class="pkg-badge">🔥 Хит</div>
+          <span class="pkg-icon">🌟</span>
+          <div class="pkg-stars">500</div>
+          <div class="pkg-name">Фаворит</div>
+          <div class="pkg-price">≈ 250 ₽</div>
+        </div>
+        <div class="package-card" onclick="buyStars(1000, 'Про')">
+          <span class="pkg-icon">💫</span>
+          <div class="pkg-stars">1 000</div>
+          <div class="pkg-name">Про</div>
+          <div class="pkg-price">≈ 499 ₽</div>
+        </div>
+        <div class="package-card" onclick="buyStars(5000, 'Легенда')">
+          <span class="pkg-icon">🔮</span>
+          <div class="pkg-stars">5 000</div>
+          <div class="pkg-name">Легенда</div>
+          <div class="pkg-price">≈ 2 490 ₽</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Withdraw via Gifts -->
+    <div id="withdraw-section">
+      <div class="packages-title">🎁 Вывод через подарки</div>
+      <div class="gift-list">
+        <div class="gift-item" onclick="withdrawGift(50, 'Цветок', '🌸')">
+          <span class="gift-icon">🌸</span>
+          <div class="gift-info">
+            <div class="gift-name">Цветок</div>
+            <div class="gift-stars">Подарок Telegram</div>
+          </div>
+          <div class="gift-value">50 ⭐</div>
+          <button class="btn-withdraw-gift">Вывести →</button>
+        </div>
+        <div class="gift-item" onclick="withdrawGift(150, 'Торт', '🎂')">
+          <span class="gift-icon">🎂</span>
+          <div class="gift-info">
+            <div class="gift-name">Торт</div>
+            <div class="gift-stars">Подарок Telegram</div>
+          </div>
+          <div class="gift-value">150 ⭐</div>
+          <button class="btn-withdraw-gift">Вывести →</button>
+        </div>
+        <div class="gift-item" onclick="withdrawGift(300, 'Корона', '👑')">
+          <span class="gift-icon">👑</span>
+          <div class="gift-info">
+            <div class="gift-name">Корона</div>
+            <div class="gift-stars">Подарок Telegram</div>
+          </div>
+          <div class="gift-value">300 ⭐</div>
+          <button class="btn-withdraw-gift">Вывести →</button>
+        </div>
+        <div class="gift-item" onclick="withdrawGift(1000, 'Золотой кубок', '🏆')">
+          <span class="gift-icon">🏆</span>
+          <div class="gift-info">
+            <div class="gift-name">Золотой кубок</div>
+            <div class="gift-stars">Редкий подарок Telegram</div>
+          </div>
+          <div class="gift-value">1 000 ⭐</div>
+          <button class="btn-withdraw-gift">Вывести →</button>
+        </div>
+        <div class="gift-item" onclick="withdrawGift(5000, 'Легендарный трофей', '🔮')">
+          <span class="gift-icon">🔮</span>
+          <div class="gift-info">
+            <div class="gift-name">Легендарный трофей</div>
+            <div class="gift-stars">Эксклюзивный подарок</div>
+          </div>
+          <div class="gift-value">5 000 ⭐</div>
+          <button class="btn-withdraw-gift">Вывести →</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══════ LEADERBOARD SCREEN ══════ -->
+  <div class="screen" id="screen-leaderboard">
+
+    <div class="lb-header">
+      <h2>🏆 Лидеры недели</h2>
+      <p>Топ кузнецов звёзд</p>
+    </div>
+
+    <div class="lb-podium">
+      <div class="podium-item">
+        <div class="podium-bar"></div>
+        <div class="podium-rank">🥈</div>
+        <div class="podium-avatar">🐺</div>
+        <div class="podium-name">Волк</div>
+        <div class="podium-amount">4 200 ⭐</div>
+      </div>
+      <div class="podium-item" style="order:-1">
+        <div class="podium-bar"></div>
+        <div class="podium-rank">🥇</div>
+        <div class="podium-avatar">🦁</div>
+        <div class="podium-name">Лев</div>
+        <div class="podium-amount">8 800 ⭐</div>
+      </div>
+      <div class="podium-item">
+        <div class="podium-bar"></div>
+        <div class="podium-rank">🥉</div>
+        <div class="podium-avatar">🦅</div>
+        <div class="podium-name">Орёл</div>
+        <div class="podium-amount">2 900 ⭐</div>
+      </div>
+    </div>
+
+    <div class="lb-list" id="lb-list">
+      <!-- filled by JS -->
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Result Popup -->
+<div class="result-popup" id="result-popup">
+  <div class="result-card">
+    <span class="result-emoji" id="result-emoji">🎉</span>
+    <div class="result-title" id="result-title">ПОБЕДА!</div>
+    <div class="result-amount" id="result-amount">+0 ⭐</div>
+    <div class="result-sub" id="result-sub">Множитель: 1.00×</div>
+    <button class="btn-continue" onclick="closeResult()">Ещё раз!</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════ STATE ═══════════════════
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor('#0a0a0f');
+  tg.setBackgroundColor('#0a0a0f');
+}
+
+let state = {
+  balance: 500,  // demo balance
+  bet: 10,
+  risk: 'mid',
+  isPlaying: false,
+  multiplier: 1.0,
+  currentInterval: null,
+  history: [],
+  crashPoint: 1.0,
+};
+
+const RISK_CONFIG = {
+  low:  { max: 3.0,  crashLambda: 0.8, label: 'Мягкий' },
+  mid:  { max: 10.0, crashLambda: 0.4, label: 'Дерзкий' },
+  high: { max: 25.0, crashLambda: 0.2, label: 'Безумный' },
+};
+
+// ═══════════════════ UI HELPERS ═══════════════════
+function updateHeaderBalance() {
+  document.getElementById('header-balance').textContent = state.balance;
+  document.getElementById('wallet-balance').textContent = state.balance.toLocaleString('ru');
+}
+
+function showToast(msg, duration = 2000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+function switchTab(el, screen) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + screen).classList.add('active');
+}
+
+function showWallet() {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector('[data-screen="wallet"]').classList.add('active');
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-wallet').classList.add('active');
+}
+
+// ═══════════════════ BET CONTROLS ═══════════════════
+function adjustBet(delta) {
+  let val = parseInt(document.getElementById('bet-input').value) || 0;
+  val = Math.max(1, Math.min(state.balance, val + delta));
+  document.getElementById('bet-input').value = val;
+  state.bet = val;
+  updatePotential();
+}
+
+function setBet(amount) {
+  const val = Math.min(amount, state.balance);
+  document.getElementById('bet-input').value = val;
+  state.bet = val;
+  updatePotential();
+}
+
+function setBetHalf() {
+  setBet(Math.max(1, Math.floor(state.balance / 2)));
+}
+
+function setBetMax() {
+  setBet(state.balance);
+}
+
+function updatePotential() {
+  const bet = parseInt(document.getElementById('bet-input').value) || 0;
+  state.bet = bet;
+  const potential = Math.floor(bet * state.multiplier);
+  document.getElementById('potential-win').textContent = potential + ' ⭐';
+  document.getElementById('cashout-label').textContent = '+' + (potential - bet) + ' ⭐';
+}
+
+function setRisk(risk, el) {
+  state.risk = risk;
+  document.querySelectorAll('.risk-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ═══════════════════ METEOR FIELD ═══════════════════
+function spawnMeteor(color = '#FFD700') {
+  const field = document.getElementById('meteor-field');
+  const m = document.createElement('div');
+  m.className = 'meteor';
+  m.style.background = color;
+  m.style.boxShadow = '0 0 6px ' + color;
+  m.style.left = Math.random() * 95 + '%';
+  m.style.top = Math.random() * 80 + '%';
+  m.style.opacity = '0';
+  field.appendChild(m);
+  setTimeout(() => { m.style.opacity = '1'; m.style.transform = 'scale(' + (0.5 + Math.random()) + ')'; }, 10);
+  setTimeout(() => m.remove(), 1000);
+}
+
+function clearMeteors() {
+  document.querySelectorAll('.meteor').forEach(m => m.remove());
+}
+
+// ═══════════════════ CRASH POINT GENERATION ═══════════════════
+function generateCrashPoint() {
+  const cfg = RISK_CONFIG[state.risk];
+  // Exponential distribution: crash = 1 + exponential(lambda) capped at max
+  const rand = Math.random();
+  if (rand < 0.03) return 1.0; // instant crash 3% of time
+  const lambda = cfg.crashLambda;
+  const raw = 1.0 + (-Math.log(1 - Math.random()) / lambda);
+  return Math.min(cfg.max, parseFloat(raw.toFixed(2)));
+}
+
+// ═══════════════════ MAIN GAME ═══════════════════
+function startForge() {
+  const bet = parseInt(document.getElementById('bet-input').value) || 0;
+
+  if (bet <= 0) { showToast('Введи ставку! ⭐'); return; }
+  if (bet > state.balance) { showToast('Недостаточно звёзд! 😢'); return; }
+
+  state.balance -= bet;
+  state.bet = bet;
+  updateHeaderBalance();
+
+  state.isPlaying = true;
+  state.multiplier = 1.0;
+  state.crashPoint = generateCrashPoint();
+
+  document.getElementById('btn-forge').disabled = true;
+  document.getElementById('btn-cashout').style.display = 'block';
+  document.getElementById('btn-cashout').classList.add('visible');
+  document.getElementById('forge-gem').textContent = '💎';
+
+  let elapsed = 0;
+  const cfg = RISK_CONFIG[state.risk];
+  const tickMs = 80;
+
+  state.currentInterval = setInterval(() => {
+    elapsed += tickMs;
+    const t = elapsed / 1000;
+
+    // Exponential growth curve
+    state.multiplier = parseFloat((1.0 + t * 0.15 * Math.pow(1.18, t)).toFixed(2));
+    state.multiplier = Math.min(state.multiplier, cfg.max);
+
+    // Check crash
+    if (state.multiplier >= state.crashPoint) {
+      crashGame();
+      return;
+    }
+
+    // Update UI
+    const pct = Math.min((state.multiplier - 1) / (cfg.max - 1) * 100, 100);
+    document.getElementById('track-fill').style.width = pct + '%';
+    document.getElementById('current-mult').textContent = state.multiplier.toFixed(2) + '×';
+    updatePotential();
+
+    // Color the gem based on risk level
+    const danger = pct / 100;
+    if (danger < 0.4) {
+      document.getElementById('forge-gem').textContent = '💎';
+      spawnMeteor('#7C3AED');
+    } else if (danger < 0.7) {
+      document.getElementById('forge-gem').textContent = '🔥';
+      spawnMeteor('#FFD700');
+    } else {
+      document.getElementById('forge-gem').textContent = '⚡';
+      spawnMeteor('#EF4444');
+    }
+
+    // Danger zone haptic
+    if (danger > 0.75 && tg) tg.HapticFeedback?.impactOccurred('light');
+
+  }, tickMs);
+}
+
+function cashOut() {
+  if (!state.isPlaying) return;
+  clearInterval(state.currentInterval);
+  state.isPlaying = false;
+
+  const winAmount = Math.floor(state.bet * state.multiplier);
+  state.balance += winAmount;
+  const profit = winAmount - state.bet;
+
+  updateHeaderBalance();
+  addHistory('win', state.bet, state.multiplier, profit);
+  resetGame();
+
+  showResult(true, winAmount, profit, state.multiplier);
+  if (tg) tg.HapticFeedback?.notificationOccurred('success');
+}
+
+function crashGame() {
+  clearInterval(state.currentInterval);
+  state.isPlaying = false;
+
+  document.getElementById('forge-gem').textContent = '💥';
+  document.getElementById('forge-gem').style.animation = 'shake 0.4s ease';
+
+  addHistory('lose', state.bet, state.crashPoint, -state.bet);
+
+  setTimeout(() => {
+    resetGame();
+    showResult(false, 0, -state.bet, state.crashPoint);
+    if (tg) tg.HapticFeedback?.notificationOccurred('error');
+  }, 600);
+}
+
+function resetGame() {
+  document.getElementById('btn-forge').disabled = false;
+  document.getElementById('btn-cashout').style.display = 'none';
+  document.getElementById('track-fill').style.width = '0%';
+  document.getElementById('current-mult').textContent = '1.00×';
+  document.getElementById('potential-win').textContent = '0 ⭐';
+  document.getElementById('forge-gem').textContent = '💎';
+  document.getElementById('forge-gem').style.animation = '';
+  state.multiplier = 1.0;
+  clearMeteors();
+  updatePotential();
+}
+
+// ═══════════════════ RESULT POPUP ═══════════════════
+function showResult(isWin, amount, profit, mult) {
+  document.getElementById('result-emoji').textContent = isWin ? '🏆' : '💥';
+  document.getElementById('result-title').textContent = isWin ? 'ПОБЕДА!' : 'ВЗРЫВ!';
+  document.getElementById('result-title').className = 'result-title ' + (isWin ? 'win' : 'lose');
+  document.getElementById('result-amount').textContent =
+    (isWin ? '+' : '') + profit + ' ⭐';
+  document.getElementById('result-amount').style.color = isWin ? 'var(--win)' : 'var(--lose)';
+  document.getElementById('result-sub').textContent = 'Множитель: ' + mult.toFixed(2) + '×';
+  document.getElementById('result-popup').classList.add('show');
+}
+
+function closeResult() {
+  document.getElementById('result-popup').classList.remove('show');
+  if (state.balance <= 0) {
+    setTimeout(() => showToast('Баланс пустой! Пополни через ⭐ Stars'), 300);
+  }
+}
+
+// ═══════════════════ HISTORY ═══════════════════
+function addHistory(type, bet, mult, profit) {
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2,'0') + ':' +
+               now.getMinutes().toString().padStart(2,'0');
+  state.history.unshift({ type, bet, mult, profit, time });
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  if (state.history.length === 0) return;
+
+  list.innerHTML = state.history.map(h => `
+    <div class="history-item">
+      <div class="history-icon ${h.type}">
+        ${h.type === 'win' ? '🏆' : '💥'}
+      </div>
+      <div class="history-info">
+        <div class="history-game">Star Forge — ${RISK_CONFIG[state.risk]?.label || 'Дерзкий'}</div>
+        <div class="history-time">Сегодня, ${h.time}</div>
+      </div>
+      <div class="history-meta">
+        <div class="history-mult">${h.mult.toFixed(2)}×</div>
+        <div class="history-result ${h.type}">
+          ${h.profit > 0 ? '+' : ''}${h.profit} ⭐
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════ WALLET ═══════════════════
+function buyStars(amount, name) {
+  // In production: use tg.openInvoice() with real Telegram Stars invoice
+  if (tg && tg.openInvoice) {
+    showToast('Открываем оплату через Telegram Stars...');
+    // Real implementation:
+    // tg.openInvoice(invoiceLink, (status) => {
+    //   if (status === 'paid') { state.balance += amount; updateHeaderBalance(); }
+    // });
+  }
+
+  // Demo mode: simulate purchase
+  setTimeout(() => {
+    state.balance += amount;
+    updateHeaderBalance();
+    showToast('✅ +' + amount + ' ⭐ зачислено!');
+    if (tg) tg.HapticFeedback?.notificationOccurred('success');
+  }, 800);
+}
+
+function withdrawGift(cost, name, icon) {
+  if (state.balance < cost) {
+    showToast('Нужно ' + cost + ' ⭐, у тебя ' + state.balance + ' ⭐ 😢');
+    return;
+  }
+
+  // In production: call backend to send Telegram Gift
+  // tg.showConfirm(`Вывести ${cost} ⭐ подарком "${name}"?`, (confirmed) => {
+  //   if (confirmed) { ... }
+  // });
+
+  // Demo mode
+  if (tg && tg.showConfirm) {
+    tg.showConfirm(`Вывести ${cost} ⭐ подарком "${name}" ${icon}?`, (confirmed) => {
+      if (confirmed) processWithdraw(cost, name, icon);
+    });
+  } else {
+    processWithdraw(cost, name, icon);
+  }
+}
+
+function processWithdraw(cost, name, icon) {
+  state.balance -= cost;
+  updateHeaderBalance();
+  showToast(`${icon} Подарок "${name}" отправлен!`);
+  if (tg) tg.HapticFeedback?.notificationOccurred('success');
+}
+
+function showDepositFlow() {
+  document.getElementById('deposit-section').scrollIntoView({ behavior: 'smooth' });
+}
+function showWithdrawFlow() {
+  document.getElementById('withdraw-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ═══════════════════ LEADERBOARD ═══════════════════
+const LEADERS = [
+  { rank: 4, avatar: '🐯', name: 'Тигр_777', wins: 42, prize: '1 800 ⭐' },
+  { rank: 5, avatar: '🐉', name: 'Дракон', wins: 38, prize: '1 200 ⭐' },
+  { rank: 6, avatar: '🦊', name: 'Лисица', wins: 31, prize: '900 ⭐' },
+  { rank: 7, avatar: '🐻', name: 'Медведь', wins: 28, prize: '750 ⭐' },
+  { rank: 8, avatar: '🦈', name: 'Акула_Pro', wins: 22, prize: '600 ⭐' },
+  { rank: 9, avatar: '🦁', name: 'Лев_Жёлтый', wins: 19, prize: '420 ⭐' },
+  { rank: 10, avatar: '🐺', name: 'Серый_Волк', wins: 15, prize: '300 ⭐' },
+];
+
+function renderLeaderboard() {
+  const list = document.getElementById('lb-list');
+  list.innerHTML = LEADERS.map(l => `
+    <div class="lb-item">
+      <div class="lb-rank">#${l.rank}</div>
+      <div class="lb-avatar">${l.avatar}</div>
+      <div style="flex:1">
+        <div class="lb-name">${l.name}</div>
+        <div class="lb-wins">${l.wins} побед</div>
+      </div>
+      <div class="lb-prize">${l.prize}</div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════ INIT ═══════════════════
+updateHeaderBalance();
+renderLeaderboard();
+updatePotential();
+
+// Set username from Telegram if available
+if (tg && tg.initDataUnsafe?.user) {
+  const user = tg.initDataUnsafe.user;
+  console.log('User:', user.first_name);
+}
+</script>
+</body>
+</html>
